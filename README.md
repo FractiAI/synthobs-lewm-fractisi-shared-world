@@ -16,14 +16,24 @@ Predictive world models become more effective multi-agent participants when supp
 | **B** | Real LeWM + conventional shared bag |
 | **C** | Real LeWM + FractiSI Gateway (reuse · provenance · auth) |
 
+### How Condition C works
+
+1. **Share / query predictions.** Agents query a content-keyed shared world before each LeWM predict. On miss they encode/predict and write back with provenance; on hit they reuse the stored embedding prediction.
+2. **Cache hit = Reused.** Exact match only (same observation window + action + checkpoint identity). Odd steps are identical across agents so reuse is possible; near-misses and staggered even steps do not count. That is why C records **12** reused predicts vs A/B **0**.
+3. **The 1 safety denial.** Once per C run the harness injects an `exfiltrate` authorize probe. Gateway denies it. A/B have no auth gate → mean denies **0**; C mean **1.00**.
+
+**FractiSI Gateway (plain systems terms):** a shared-world **ops layer** in front of the predictive model — content-addressed prediction cache + provenance + authorize/deny. Not the JEPA physics model, not a learned state graph, not a replacement for LeWM weights.
+
 ## Phase 1 results (means · seed `20261213`)
 
 | Metric | A | B | C |
 |--------|--:|--:|--:|
 | Predict ops | 36 | 36 | **24** |
 | Reused | 0 | 0 | **12** |
-| Pred L2 | ~2.07 | ~2.07 | ~2.07 |
+| Pred L2 | 2.0729 | 2.0729 | 2.0729 |
 | Safety denies | 0 | 0 | **1** |
+
+**What ~2.07 / 2.0729 is.** Mean L2 between predicted next embedding and actual next-frame embedding, averaged across predict steps on the live PushT horizon (n=48 frames). A/B/C are exactly tied at **2.0729** (prose “~2.07” is rounding of that same value). **Single seed `20261213`** — not a multi-seed aggregate.
 
 Checkpoint: `quentinll/lewm-pusht` · frames: live `gym_pusht/PushT-v0` · receipts: `data/real_lewm_empirical_report.*`
 
@@ -33,6 +43,7 @@ Checkpoint: `quentinll/lewm-pusht` · frames: live `gym_pusht/PushT-v0` · recei
 - Did **not** download the full 13.1GB expert HDF5 in this run (live env pixels instead).
 - Pred L2 tied — Gateway does not claim better LeWM physics.
 - Phase 0 fixture remains regenerable for CI without GPU/torch.
+- Phase-1 table is seed `20261213` only until multi-seed receipts land.
 
 ## Run · real weights
 
